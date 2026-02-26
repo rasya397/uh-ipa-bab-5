@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ulangan Harian IPA Bab 5 - SMP Kuncup Melati</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Nunito', sans-serif; 
+            overflow-x: hidden; 
+            min-height: 100vh;
+        }
+        /* Latar Belakang Kimia Statis (Tidak bergerak) */
+        .bg-chemical {
+            background: linear-gradient(-45deg, #1e1b4b, #312e81, #064e3b, #020617);
+            background-size: cover;
+            background-attachment: fixed;
+        }
+        /* Efek Kaca (Glassmorphism) */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        .btn-option:active { 
+            transform: scale(0.98); 
+        }
+        .liquid-fill {
+            background: linear-gradient(90deg, #10b981, #06b6d4);
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.8);
+        }
+    </style>
+</head>
+<body class="bg-chemical text-slate-800 relative">
+    <div id="root" class="min-h-screen w-full relative z-10"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Ganti URL ini dengan URL Web App dari Google Apps Script Anda
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxmCmrLkM_H9F5nf-J2BOfMjU1qpMg8A3gPq2zK0o3oHpF64pPVChLo8YgOZYQFC6zU/exec";
+
+        const MASTER_QUESTIONS = [
+            { id: 1, question: "Perbedaan mendasar antara perubahan fisika dan perubahan kimia adalah....", options: ["Perubahan fisika menghasilkan zat baru, sedangkan kimia tidak", "Perubahan kimia bersifat ireversibel, sedangkan fisika biasanya reversibel", "Perubahan fisika selalu melibatkan perubahan suhu", "Perubahan kimia hanya pada benda padat"], correctAnswer: "Perubahan kimia bersifat ireversibel, sedangkan fisika biasanya reversibel" },
+            { id: 2, question: "Manakah di antara peristiwa berikut yang tergolong perubahan fisika?", options: ["Besi berkarat karena air hujan", "Susu menjadi basi", "Lilin meleleh saat dipanaskan", "Kayu dibakar menjadi abu"], correctAnswer: "Lilin meleleh saat dipanaskan" },
+            { id: 3, question: "Dalam persamaan reaksi 2H₂(g) + O₂(g) → 2H₂O(l), zat yang disebut pereaksi (reaktan) adalah....", options: ["2H₂O", "H₂ dan O₂", "O₂ dan H₂O", "Angka 2 di depan H"], correctAnswer: "H₂ dan O₂" },
+            { id: 4, question: "Simbol (s) yang mengikuti rumus kimia zat menunjukkan bahwa zat tersebut berwujud....", options: ["Gas", "Padat (Solid)", "Cair (Liquid)", "Larutan dalam air"], correctAnswer: "Padat (Solid)" },
+            { id: 5, question: "Simbol (aq) pada persamaan reaksi kimia menunjukkan bahwa zat tersebut berada dalam wujud....", options: ["Padatan", "Lelehan", "Gas", "Larutan terlarut dalam air"], correctAnswer: "Larutan terlarut dalam air" },
+            { id: 6, question: "Reaksi penggabungan dua zat atau lebih menjadi satu senyawa baru disebut reaksi....", options: ["Dekomposisi", "Sintesis (Kombinasi)", "Penggantian Tunggal", "Pembakaran"], correctAnswer: "Sintesis (Kombinasi)" },
+            { id: 7, question: "H₂CO₃ → H₂O + CO₂. Jenis reaksi penguraian ini disebut....", options: ["Metatesis", "Sintesis", "Dekomposisi", "Penggantian Ganda"], correctAnswer: "Dekomposisi" },
+            { id: 8, question: "Syarat mutlak agar reaksi pembakaran dapat terjadi adalah adanya gas....", options: ["Nitrogen", "Hidrogen", "Oksigen", "Karbon Dioksida"], correctAnswer: "Oksigen" },
+            { id: 9, question: "Fe(s) + CuSO₄(aq) → FeSO₄(aq) + Cu(s) merupakan contoh dari....", options: ["Reaksi Penggantian Tunggal", "Reaksi Penguraian", "Reaksi Pembakaran", "Reaksi Netralisasi"], correctAnswer: "Reaksi Penggantian Tunggal" },
+            { id: 10, question: "Reaksi metatesis Timbal(II) nitrat dan Kalium iodida membentuk endapan berwarna....", options: ["Merah", "Biru", "Kuning", "Putih"], correctAnswer: "Endapan padat berwarna kuning" },
+            { id: 13, question: "Sifat berikut yang BUKAN merupakan ciri-ciri larutan asam adalah....", options: ["Rasa masam", "pH di bawah 7", "Mengubah lakmus merah jadi biru", "Korosif terhadap logam"], correctAnswer: "Mengubah kertas lakmus merah menjadi biru" },
+            { id: 14, question: "Larutan pH > 7, licin di kulit, dan rasa pahit adalah ciri dari....", options: ["Asam", "Basa", "Garam", "Netral"], correctAnswer: "Basa" },
+            { id: 15, question: "Kertas lakmus biru akan berubah menjadi merah jika dicelupkan ke....", options: ["Air sabun", "Air kapur", "Cuka dapur", "Amonia"], correctAnswer: "Cuka dapur" },
+            { id: 16, question: "Reaksi antara HCl dan NaOH (netralisasi) menghasilkan....", options: ["Garam dan Gas Hidrogen", "Asam dan Basa baru", "Garam dan Air", "Endapan logam"], correctAnswer: "Garam dan Air" },
+            { id: 17, question: "Rentang skala pH yang umum digunakan untuk mengukur keasaman adalah....", options: ["0 sampai 10", "0 sampai 14", "1 sampai 100", "-10 sampai +10"], correctAnswer: "0 sampai 14" },
+            { id: 20, question: "Tujuan petani menaburkan kapur (Kalsium Hidroksida) ke tanah adalah....", options: ["Membunuh tikus", "Menetralkan tanah yang terlalu asam", "Mengeraskan tanah", "Menambah kadar air"], correctAnswer: "Menetralkan tanah yang terlalu asam" },
+            { id: 21, question: "Reaksi kimia yang melepaskan energi panas ke lingkungan disebut....", options: ["Endotermik", "Eksotermik", "Sintesis", "Metatesis"], correctAnswer: "Eksotermik" },
+            { id: 22, question: "Manakah yang merupakan contoh reaksi endotermik (menyerap panas)?", options: ["Kayu terbakar", "Fotosintesis", "Ledakan kembang api", "Respirasi sel"], correctAnswer: "Proses fotosintesis pada tumbuhan" },
+            { id: 23, question: "Senyawa pada 'cold pack' yang menyerap panas saat diaktifkan adalah....", options: ["Amonium Nitrat", "Natrium Klorida", "Asam Sulfat", "Kalsium Karbonat"], correctAnswer: "Amonium Nitrat" },
+            { id: 24, question: "Energi minimum untuk memulai suatu reaksi disebut....", options: ["Energi Kinetik", "Energi Potensial", "Energi Mekanik", "Energi Aktivasi"], correctAnswer: "Energi Aktivasi" },
+            { id: 25, question: "Menurut Teori Tumbukan, reaksi kimia terjadi apabila....", options: ["Partikel diam", "Ada katalis banyak", "Tumbukan posisi tepat & energi cukup", "Suhu diturunkan"], correctAnswer: "Partikel bertumbukan dengan posisi tepat dan energi cukup" },
+            { id: 26, question: "Kenaikan suhu mempercepat laju reaksi karena....", options: ["Menurunkan energi aktivasi", "Partikel bergerak lambat", "Energi kinetik partikel bertambah", "Mengubah wujud zat"], correctAnswer: "Karena energi kinetik partikel bertambah sehingga tumbukan lebih sering terjadi" },
+            { id: 28, question: "Serbuk besi lebih cepat berkarat dibanding paku karena faktor....", options: ["Suhu", "Konsentrasi", "Luas permukaan sentuh", "Katalis"], correctAnswer: "Luas permukaan sentuh" },
+            { id: 32, question: "Fungsi utama katalis dalam reaksi kimia adalah....", options: ["Menaikkan suhu", "Menurunkan energi aktivasi", "Menambah jumlah produk", "Mengubah endoterm jadi eksoterm"], correctAnswer: "Menurunkan energi aktivasi (Ea) sehingga reaksi lebih mudah terjadi" },
+            { id: 37, question: "Dampak negatif hujan asam terhadap lingkungan adalah....", options: ["Menyuburkan tanaman", "Mempercepat korosi bangunan & patung", "Ikan bertambah banyak", "Suhu bumi turun"], correctAnswer: "Mempercepat korosi pada bangunan logam dan patung batu kapur" }
+        ];
+
+        const shuffleArray = (array) => {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        };
+
+        function App() {
+            const [screen, setScreen] = useState('login'); 
+            const [username, setUsername] = useState('');
+            const [questions, setQuestions] = useState([]);
+            const [currentQIndex, setCurrentQIndex] = useState(0);
+            const [score, setScore] = useState(0);
+            const [detailedScores, setDetailedScores] = useState({});
+            const [isSubmitting, setIsSubmitting] = useState(false);
+            const [cheatCount, setCheatCount] = useState(0);
+            const [cheatWarning, setCheatWarning] = useState(false);
+
+            // Deteksi Kecurangan (Pindah Tab / Minimize)
+            useEffect(() => {
+                const handleVisibilityChange = () => {
+                    if (document.hidden && screen === 'game') {
+                        setCheatCount(prev => prev + 1);
+                        setCheatWarning(true);
+                    }
+                };
+
+                document.addEventListener("visibilitychange", handleVisibilityChange);
+                return () => {
+                    document.removeEventListener("visibilitychange", handleVisibilityChange);
+                };
+            }, [screen]);
+
+            const startGame = () => {
+                const shuffled = shuffleArray(MASTER_QUESTIONS).map(q => ({
+                    ...q, options: shuffleArray(q.options)
+                }));
+                setQuestions(shuffled);
+                setDetailedScores({});
+                setScore(0);
+                setCurrentQIndex(0);
+                setCheatCount(0);
+                setCheatWarning(false);
+                setScreen('game');
+            };
+
+            const handleAnswer = (selected) => {
+                const q = questions[currentQIndex];
+                const isCorrect = selected === q.correctAnswer;
+                // Setiap soal bernilai 4 poin (25 soal x 4 = 100 poin maksimal)
+                const points = isCorrect ? 4 : 0;
+                const status = isCorrect ? 1 : 0;
+
+                const newDetailed = { ...detailedScores, [`soal_${q.id}`]: status };
+                setDetailedScores(newDetailed);
+                
+                const newScore = score + points;
+                setScore(newScore);
+
+                if (currentQIndex < questions.length - 1) {
+                    setCurrentQIndex(prev => prev + 1);
+                } else {
+                    finishQuiz(newScore, newDetailed);
+                }
+            };
+
+            const finishQuiz = (finalScore, finalDetails) => {
+                setScreen('result');
+                setIsSubmitting(true);
+                
+                const data = {
+                    nama: username,
+                    total_nilai: finalScore,
+                    waktu: new Date().toLocaleString('id-ID'),
+                    jumlah_pelanggaran: cheatCount,
+                    ...finalDetails
+                };
+                
+                const formData = new URLSearchParams();
+                for (let key in data) formData.append(key, data[key]);
+                
+                // Mengirim data ke Google Apps Script (berjalan di background)
+                if (GOOGLE_SCRIPT_URL.startsWith('http')) {
+                    fetch(GOOGLE_SCRIPT_URL, { 
+                        method: 'POST', 
+                        mode: 'no-cors', 
+                        body: formData 
+                    }).finally(() => {
+                        setIsSubmitting(false);
+                    });
+                } else {
+                    // Simulasi delay jika URL masih berupa placeholder
+                    console.warn("URL Google Apps Script belum diatur. Menggunakan simulasi pengiriman.");
+                    setTimeout(() => {
+                        setIsSubmitting(false);
+                    }, 1500);
+                }
+            };
+
+            if (screen === 'login') return (
+                <div className="flex flex-col items-center justify-center min-h-screen p-4 md:p-8 relative">
+                    <div className="glass-panel p-6 md:p-12 rounded-[2.5rem] shadow-2xl w-full max-w-md text-center border-b-8 border-emerald-400 relative overflow-hidden my-auto">
+                        <div className="absolute top-0 right-0 p-4 text-5xl opacity-10">⚗️</div>
+                        <div className="text-5xl md:text-6xl mb-4 animate-bounce drop-shadow-lg mt-4">🧪</div>
+                        
+                        <h1 className="text-2xl md:text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-emerald-600 to-cyan-600 mb-1 leading-tight">
+                            ULANGAN HARIAN IPA
+                        </h1>
+                        <h2 className="text-lg md:text-xl font-bold text-emerald-800 mb-1">
+                            BAB 5: REAKSI KIMIA DAN DINAMIKA
+                        </h2>
+                        <h3 className="text-sm md:text-base font-bold text-slate-500 mb-6 tracking-wide">
+                            SMP KUNCUP MELATI
+                        </h3>
+
+                        <p className="text-slate-500 font-bold mb-6 text-sm md:text-base">25 Soal Pilihan Ganda ⚛️</p>
+                        
+                        <input 
+                            className="w-full p-4 bg-white/80 backdrop-blur border-2 border-emerald-100 rounded-2xl mb-6 text-center font-bold outline-none focus:border-cyan-400 focus:ring-4 focus:ring-cyan-100 transition-all shadow-inner text-sm md:text-base" 
+                            placeholder="Ketik Nama Lengkap" 
+                            value={username}
+                            onChange={e => setUsername(e.target.value)} 
+                            onKeyDown={e => e.key === 'Enter' && username.trim() && startGame()}
+                        />
+                        <button 
+                            onClick={startGame} 
+                            disabled={!username.trim()}
+                            className="w-full bg-gradient-to-r from-emerald-500 to-cyan-500 text-white p-4 md:p-5 rounded-2xl font-black text-lg md:text-xl hover:from-emerald-400 hover:to-cyan-400 disabled:from-slate-200 disabled:to-slate-300 disabled:text-slate-400 transition-all shadow-[0_0_15px_rgba(16,185,129,0.4)] hover:shadow-[0_0_20px_rgba(6,182,212,0.6)] disabled:shadow-none"
+                        >
+                            Mulai Ujian 🔬
+                        </button>
+                    </div>
+                </div>
+            );
+
+            if (screen === 'game') return (
+                <div className="min-h-screen flex flex-col p-4 md:p-8 relative">
+                    {/* Modal Peringatan Kecurangan */}
+                    {cheatWarning && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm">
+                            <div className="bg-white p-8 md:p-10 rounded-[2rem] shadow-2xl max-w-md w-full text-center border-b-8 border-rose-500 animate-[bounce_0.5s_ease-out_1]">
+                                <div className="text-6xl mb-4">⚠️</div>
+                                <h2 className="text-2xl md:text-3xl font-black text-slate-800 mb-2">Peringatan!</h2>
+                                <p className="text-slate-600 font-bold mb-6 text-sm md:text-base">
+                                    Anda terdeteksi meninggalkan atau menutup halaman ujian. Aktivitas ini telah dicatat oleh sistem!
+                                </p>
+                                <button 
+                                    onClick={() => setCheatWarning(false)}
+                                    className="w-full bg-rose-500 text-white p-4 rounded-2xl font-black text-lg hover:bg-rose-600 transition-colors shadow-lg shadow-rose-200"
+                                >
+                                    Saya Mengerti
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="max-w-3xl mx-auto w-full pb-10">
+                        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6">
+                            <p className="text-emerald-300 font-bold uppercase tracking-widest text-xs md:text-sm drop-shadow-md">
+                                🔬 Reaksi {currentQIndex + 1} / {questions.length}
+                            </p>
+                            <p className="text-emerald-900 font-bold text-xs md:text-sm bg-emerald-100/90 backdrop-blur px-3 py-1.5 rounded-full border border-emerald-200 shadow-sm flex items-center gap-2 self-end sm:self-auto max-w-[200px] truncate">
+                                🧑‍🔬 <span className="truncate">{username}</span>
+                            </p>
+                        </div>
+                        
+                        <div className="w-full bg-slate-900/40 backdrop-blur h-2 md:h-3 rounded-full mb-6 overflow-hidden shadow-inner border border-slate-700">
+                            <div 
+                                className="liquid-fill h-full transition-all duration-500 ease-out rounded-full relative" 
+                                style={{ width: `${((currentQIndex + 1) / questions.length) * 100}%` }}
+                            >
+                                <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4IiBoZWlnaHQ9IjgiPgo8cmVjdCB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9IjAuMiI+PC9yZWN0Pgo8L3N2Zz4=')] mix-blend-overlay"></div>
+                            </div>
+                        </div>
+
+                        <div className="glass-panel p-6 md:p-12 rounded-[2rem] shadow-xl border-b-8 border-cyan-500 relative overflow-hidden">
+                            <div className="absolute -top-10 -right-10 text-8xl md:text-9xl opacity-5">⚛️</div>
+                            <h2 className="text-lg md:text-2xl font-bold text-slate-800 leading-relaxed mb-8 relative z-10 drop-shadow-sm">
+                                {questions[currentQIndex].question}
+                            </h2>
+                            <div className="grid gap-3 md:gap-4 relative z-10">
+                                {questions[currentQIndex].options.map((opt, i) => (
+                                    <button 
+                                        key={i} 
+                                        onClick={() => handleAnswer(opt)} 
+                                        className="btn-option p-4 md:p-5 bg-white/80 backdrop-blur border-2 border-slate-100 rounded-2xl hover:border-cyan-400 hover:bg-cyan-50 text-left font-bold text-slate-700 text-sm md:text-base transition-all flex items-center group shadow-sm hover:shadow-md"
+                                    >
+                                        <span className="w-8 h-8 md:w-10 md:h-10 bg-slate-200 group-hover:bg-cyan-500 group-hover:text-white group-hover:shadow-[0_0_10px_rgba(6,182,212,0.6)] rounded-xl flex items-center justify-center mr-3 md:mr-4 text-slate-500 font-black shrink-0 transition-all duration-300 text-sm md:text-base">
+                                            {String.fromCharCode(65 + i)}
+                                        </span>
+                                        {opt}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            if (screen === 'result') return (
+                <div className="flex flex-col items-center justify-center min-h-screen p-4 md:p-8 relative">
+                    <div className="glass-panel p-8 md:p-12 rounded-[3rem] shadow-2xl w-full max-w-md text-center border-b-8 border-emerald-500 relative overflow-hidden my-auto">
+                        <div className="absolute top-0 right-0 p-4 text-5xl opacity-10">🎉</div>
+                        <div className="text-5xl md:text-6xl mb-6 mt-4">🏆</div>
+                        <h2 className="text-2xl md:text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-emerald-600 to-cyan-600 mb-2">Reaksi Selesai!</h2>
+                        <p className="text-slate-600 font-bold mb-8 text-sm md:text-base">Kerja bagus, <span className="text-emerald-600">{username}</span>! Data eksperimenmu sedang disimpan.</p>
+                        
+                        {isSubmitting ? (
+                            <div className="flex flex-col items-center justify-center gap-3 text-cyan-600 font-bold text-sm md:text-base">
+                                <div className="flex gap-1.5">
+                                    <div className="w-2.5 h-2.5 md:w-3 md:h-3 bg-cyan-500 rounded-full animate-bounce" style={{animationDelay: "0s"}}></div>
+                                    <div className="w-2.5 h-2.5 md:w-3 md:h-3 bg-cyan-500 rounded-full animate-bounce" style={{animationDelay: "0.2s"}}></div>
+                                    <div className="w-2.5 h-2.5 md:w-3 md:h-3 bg-cyan-500 rounded-full animate-bounce" style={{animationDelay: "0.4s"}}></div>
+                                </div>
+                                <span>Mengunggah hasil reaksi...</span>
+                            </div>
+                        ) : (
+                            <div className="space-y-4 animate-[pulse_0.5s_ease-out_1]">
+                                <span className="inline-block text-white font-bold bg-gradient-to-r from-emerald-500 to-cyan-500 shadow-[0_0_15px_rgba(16,185,129,0.5)] px-5 py-2 md:px-6 md:py-2 rounded-full text-sm md:text-base">Berhasil Disimpan ✨</span>
+                                <div className="mt-6 p-5 md:p-6 bg-white/50 backdrop-blur rounded-2xl border border-emerald-100 shadow-inner flex flex-col items-center">
+                                    <p className="text-slate-500 text-xs md:text-sm font-bold uppercase tracking-widest mb-1">Skor Akhir</p>
+                                    <p className="text-4xl md:text-5xl font-black text-slate-800 mb-4">{score} <span className="text-lg md:text-xl text-slate-400">/ 100</span></p>
+                                    
+                                    <div className={`w-full py-2 px-4 rounded-xl flex items-center justify-center gap-2 text-xs md:text-sm font-bold ${cheatCount === 0 ? 'bg-emerald-100/80 text-emerald-700' : 'bg-rose-100/80 text-rose-700'}`}>
+                                        {cheatCount === 0 ? '✨ Fokus Sempurna (0 Pelanggaran)' : `⚠️ Terdeteksi ${cheatCount} kali meninggalkan layar`}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                        
+                        <button 
+                            onClick={() => { setScreen('login'); setUsername(''); }}
+                            className="mt-8 text-xs md:text-sm font-bold text-slate-500 hover:text-cyan-600 transition-colors flex items-center justify-center gap-2 w-full"
+                        >
+                            🔄 Mulai Eksperimen Baru
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
